@@ -356,3 +356,100 @@ docker push kabilrs/hello-app:v2
 
 **Docker Hub Repository:** [hello-app](https://hub.docker.com/repository/docker/kabilrs/hello-app/general)
 ---
+## Question 5: Docker Volume
+
+### 1. Create a Named Volume
+
+```bash
+docker volume create hello-data
+docker volume ls
+docker volume inspect hello-data
+```
+
+![Volume Inspection](screenshots/q5-volume-inspect.png)
+
+A named volume called hello-data was created to
+store the application's visit count.
+
+### 2. Run Application with Named Volume
+
+```bash
+docker run -d --name hello-vol1 -p 5000:5000 -v hello-data:/data hello-app:v2
+
+curl http://localhost:5000
+curl http://localhost:5000
+curl http://localhost:5000
+curl http://localhost:5000
+curl http://localhost:5000
+```
+
+![Before Container Removal](screenshots/q5-before-removal.png)
+
+The named volume was mounted at /data and the
+application was accessed five times to store
+the visit count.
+
+### 3. Verify Data Persistence
+
+```bash
+docker stop hello-vol1
+docker rm hello-vol1
+
+docker run -d --name hello-vol2 -p 5000:5000 -v hello-data:/data hello-app:v2
+
+curl http://localhost:5000
+curl http://localhost:5000
+```
+
+![After Container Removal](screenshots/q5-after-removal.png)
+
+Even after removing the original container,
+the visit count continued because the data
+was stored in the named volume.
+
+```bash
+docker stop hello-vol2
+docker rm hello-vol2
+```
+
+### 4. Demonstrate Bind Mount
+
+```bash
+echo "Original content from host" > bind-test.txt
+
+docker run -d --name bind-test -v "$(pwd):/project" python:3.12-slim sleep infinity
+
+docker exec bind-test cat /project/bind-test.txt
+
+echo "Updated content by Kabil R S" > bind-test.txt
+
+docker exec bind-test cat /project/bind-test.txt
+```
+
+![Bind Mount](screenshots/q5-bind-mount.png)
+
+The project directory was mounted inside the
+container. Changes made to the file on the host
+were immediately visible inside the container.
+
+```bash
+docker stop bind-test
+docker rm bind-test
+```
+
+### 5. Named Volume vs Bind Mount
+
+| Feature | Named Volume | Bind Mount |
+|---|---|---|
+| Management | Docker | Host OS |
+| Storage | Docker-managed directory | Host directory |
+| Persistence | Yes | Yes |
+| Host access | Less convenient | Direct access |
+| Portability | Less dependent on host paths | Host path dependent |
+| Usage | Persistent application data | Development and file sharing |
+
+Named volumes are useful for storing persistent
+application data, while bind mounts are useful
+for sharing files between the host and container.
+
+---
