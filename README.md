@@ -655,3 +655,72 @@ deleting the named volume. The stored application
 data remains available for future use.
 
 ---
+## Question 8: Kubernetes on Minikube
+
+### 1. Start Minikube with Docker Driver
+
+```bash
+minikube start --driver=docker
+minikube status
+```
+
+![Minikube Startup](screenshots/q8-minikube-start.png)
+
+Minikube was started using the Docker driver
+to create a local Kubernetes cluster.
+
+### 2. Display Cluster Information, Nodes and System Pods
+
+```bash
+kubectl cluster-info
+kubectl get nodes
+kubectl get pods -n kube-system
+```
+
+![Cluster Information](screenshots/q8-cluster-info.png)
+
+The cluster information, available nodes and
+Kubernetes system pods were displayed to verify
+that the cluster was running properly.
+
+### 3. Create a Namespace
+
+```bash
+kubectl create namespace capstone
+kubectl get namespaces
+kubectl config set-context --current --namespace=capstone
+kubectl config view --minify -o jsonpath='{..namespace}'
+echo
+```
+
+![Namespace Creation](screenshots/q8-namespace.png)
+
+A namespace called capstone was created to
+organize the application resources for
+Questions 9 and 10.
+
+### 4. Load Docker Image into Minikube
+
+```bash
+docker images hello-app
+minikube image load hello-app:v2
+minikube image ls | grep hello-app
+```
+
+![Image Loading](screenshots/q8-image-load.png)
+
+The hello-app:v2 image created earlier was
+loaded into Minikube so that Kubernetes can
+use it for application deployment.
+
+### 5. Roles of Kubernetes Components
+
+- **API Server:** Receives Kubernetes requests and acts as the main communication point for the cluster.
+
+- **Scheduler:** Selects a suitable node for newly created pods based on available resources and requirements.
+
+- **etcd:** Stores the configuration and current state of the Kubernetes cluster.
+
+- **Kubelet:** Runs on each node and ensures that the assigned pod containers are running correctly.
+
+---
