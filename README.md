@@ -453,3 +453,90 @@ application data, while bind mounts are useful
 for sharing files between the host and container.
 
 ---
+## Question 6: Docker Network
+
+### 1. Create a Bridge Network
+
+```bash
+docker network create --driver bridge hello-net
+docker network ls
+```
+
+A custom bridge network called hello-net was created
+to allow containers to communicate with each other.
+
+### 2. Run the First Container
+
+```bash
+docker run -d --name web1 --network hello-net hello-app:v2
+docker ps
+```
+
+The web1 container was connected to hello-net
+without publishing any port to the host machine.
+
+### 3. Run the Second Container and Test Communication
+
+```bash
+docker run -d --name web2 --network hello-net hello-app:v2
+
+docker exec web2 python -c "import urllib.request; print(urllib.request.urlopen('http://web1:5000').read().decode())"
+```
+
+![Custom Network Communication](screenshots/q6-custom-network.png)
+
+The web2 container successfully communicated with
+web1 using its container name. This was possible
+because the custom bridge network provides automatic
+DNS resolution.
+
+### 4. Test Communication on the Default Bridge Network
+
+The custom network was inspected before disconnecting
+the containers to record their IP addresses.
+
+```bash
+docker network inspect hello-net
+
+docker network disconnect hello-net web1
+docker network disconnect hello-net web2
+
+docker network connect bridge web1
+docker network connect bridge web2
+
+docker exec web2 python -c "import urllib.request; print(urllib.request.urlopen('http://web1:5000').read().decode())"
+```
+
+![Default Network Communication](screenshots/q6-default-network.png)
+
+The request failed because the default bridge network
+does not automatically resolve container names.
+Unlike the custom bridge network, containers on the
+default bridge network can communicate using IP
+addresses but cannot automatically identify each
+other using their names.
+
+### 5. Inspect Network and Identify IP Addresses
+
+```bash
+docker network inspect hello-net
+```
+
+![Network Inspection](screenshots/q6-network-inspect.png)
+
+The network inspection displayed the IP addresses
+assigned to both containers before they were
+disconnected from hello-net.
+
+- web1 IP address: 172.21.0.2/16
+- web2 IP address: 172.21.0.3/16
+
+Each container receives its own IP address when
+connected to the network.
+
+```bash
+docker stop web1 web2
+docker rm web1 web2
+```
+
+---
