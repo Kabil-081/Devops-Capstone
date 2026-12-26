@@ -62,12 +62,23 @@ flask
 ---
 ---
 
-## Question 1: Jira
+## Question 1: Jira Project Planning
 
-### 1. Backlog Screenshot
+### Objective
 
-### 2. Sprint Board Before Completion
+To plan and track the DevOps project using Jira Scrum,
+an epic, user stories and sprint management.
 
-### 3. Sprint Board After Completion
+### 1. Backlog Screenshot with Six User Stories
+
+![Backlog](screenshots/q1-backlog.png)
+
+### 2. Board Screenshot Before Completion
+
+![Board Before Completion](screenshots/q1-board-before-completion.png)
+
+### 3. Board Screenshot After Completion
+
+![Board After Completion](screenshots/q1-board-after-completion.png)
 
 ---
