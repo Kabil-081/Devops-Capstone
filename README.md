@@ -540,3 +540,118 @@ docker rm web1 web2
 ```
 
 ---
+## Question 7: Docker Compose
+
+### 1. Create Docker Compose File
+
+```yaml
+services:
+  web1:
+    build: .
+    ports:
+      - "5000:5000"
+    volumes:
+      - hello-data:/data
+    networks:
+      - hello-net
+    environment:
+      GREETING: ${GREETING}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+  web2:
+    build: .
+    ports:
+      - "5003:5000"
+    volumes:
+      - hello-data:/data
+    networks:
+      - hello-net
+    environment:
+      GREETING: ${GREETING}
+    depends_on:
+      web1:
+        condition: service_healthy
+
+volumes:
+  hello-data:
+
+networks:
+  hello-net:
+    driver: bridge
+```
+
+Two services named web1 and web2 were configured
+using the same Dockerfile.
+
+### 2. Publish Services on Different Ports
+
+Web1 was published on host port 5000 and web2
+was published on host port 5003. Both applications
+run internally on port 5000.
+
+### 3. Configure Shared Volume, Network and Environment
+
+The .env file contains:
+
+```dotenv
+GREETING="Hello from Docker Compose"
+```
+
+Both services share a named volume mounted at /data
+and are connected to the same custom bridge network.
+The greeting value is obtained from the .env file.
+The shared volume allows both services to access
+the same visit count.
+
+### 4. Configure Health Check and Service Dependency
+
+A health check was added to web1 using Python's
+urllib module. Web2 waits until web1 becomes
+healthy before starting.
+
+The health check also increases the visit count
+because it accesses the application's home page.
+
+### 5. Start, Test and Stop the Compose Stack
+
+```bash
+docker compose config
+docker compose up -d --build
+docker compose ps
+```
+
+![Compose Status](screenshots/q7-compose-ps.png)
+
+```bash
+docker compose logs
+```
+
+![Compose Logs](screenshots/q7-compose-logs.png)
+
+```bash
+curl http://localhost:5000
+curl http://localhost:5003
+```
+
+![Service Responses](screenshots/q7-service-responses.png)
+
+Both services responded successfully with the
+configured greeting and shared visit count.
+
+```bash
+docker compose down
+docker volume ls
+```
+
+![Compose Down](screenshots/q7-compose-down.png)
+
+The Compose stack was stopped and removed without
+deleting the named volume. The stored application
+data remains available for future use.
+
+---
