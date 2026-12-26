@@ -217,3 +217,142 @@ Using specific version tags or image digests provides
 better control and consistency.
 
 ---
+## Question 4: Docker Image
+
+### 1. Create Dockerfile
+
+```dockerfile
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY app.py .
+
+RUN useradd -m appuser && \
+    mkdir -p /data && \
+    chown -R appuser:appuser /data
+
+USER appuser
+
+EXPOSE 5000
+
+CMD ["python", "app.py"]
+```
+
+### 2. Dependency Layer Caching
+
+```dockerfile
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY app.py .
+```
+
+The requirements file is copied and installed before
+the application code. This allows Docker to reuse
+the dependency layer when only the application code
+is modified.
+
+### 3. Run as a Non-Root User
+
+```dockerfile
+RUN useradd -m appuser && \
+    mkdir -p /data && \
+    chown -R appuser:appuser /data
+
+USER appuser
+```
+
+A non-root user named appuser is created and given
+ownership of the /data directory. This allows the
+application to store visit counts without running
+with root privileges.
+
+### 4. Create .dockerignore
+
+```text
+.git
+.gitignore
+README.md
+screenshots/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+```
+
+The .dockerignore file excludes unnecessary files
+from the Docker build context.
+
+### 5. Build and Run hello-app:v1
+
+```bash
+docker build --progress=plain -t hello-app:v1 .
+docker run -d --name hello-v1 -p 5000:5000 hello-app:v1
+curl http://localhost:5000
+curl http://localhost:5000
+
+docker exec hello-v1 whoami
+docker exec hello-v1 ls -ld /data
+docker exec hello-v1 cat /data/visits.txt
+```
+
+![Build V1](screenshots/q4-build-v1.png)
+
+![Application V1](screenshots/q4-app-v1.png)
+
+### 6. Build hello-app:v2 and Verify Layer Caching
+
+The default greeting in app.py was changed to:
+
+```python
+greeting = os.getenv("GREETING", "Hello from DevOps")
+```
+
+```bash
+docker build --progress=plain -t hello-app:v2 .
+```
+
+![Cached Layers](screenshots/q4-build-v2-cache.png)
+
+The requirements and dependency installation layers
+were reused from the cache because requirements.txt
+was not modified.
+
+```bash
+docker history hello-app:v2
+```
+
+![Docker History](screenshots/q4-docker-history.png)
+
+```bash
+docker stop hello-v1
+docker rm hello-v1
+docker run -d --name hello-v2 -p 5000:5000 hello-app:v2
+curl http://localhost:5000
+```
+
+![Application V2](screenshots/q4-app-v2.png)
+
+```bash
+docker stop hello-v2
+docker rm hello-v2
+```
+
+### 7. Tag and Push Image to Docker Hub
+
+```bash
+docker login
+docker tag hello-app:v2 kabilrs/hello-app:v2
+docker push kabilrs/hello-app:v2
+```
+
+![Docker Hub](screenshots/q4-dockerhub.png)
+
+**Docker Hub Repository:** [hello-app](https://hub.docker.com/repository/docker/kabilrs/hello-app/general)
+
+---

@@ -1,0 +1,9 @@
+.git
+.gitignore
+README.md
+screenshots/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
