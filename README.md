@@ -172,5 +172,4 @@ created from an image that can be started, stopped
 and removed. Multiple containers can be created
 from the same image. Removing a container does not
 remove its original image.
-
 ---
