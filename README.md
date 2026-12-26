@@ -964,3 +964,130 @@ original pod is deleted. It is useful for databases
 and applications that require persistent data.
 
 ---
+## Question 11: Ansible Playbook
+
+### 1. Create an Inventory File
+
+An inventory file named inventory.ini was created
+to target localhost using a local connection.
+
+```ini
+[local]
+localhost ansible_connection=local ansible_python_interpreter=/usr/bin/python3
+```
+
+```bash
+ansible -i inventory.ini all -m ping
+```
+
+The ping command was used to verify that Ansible
+could communicate with the local machine.
+
+### 2. Create the Deployment Playbook
+
+A playbook named deploy.yml was created to automate
+the application deployment.
+
+The playbook performs the following operations:
+
+- Creates an application directory.
+- Copies app.py, requirements.txt and Dockerfile.
+- Builds the Docker image.
+- Starts the application container on port 5002.
+
+The community.docker collection was used to manage
+Docker images and containers through Ansible.
+
+```bash
+ansible-galaxy collection install community.docker
+```
+
+### 3. Configure Variables
+
+The following variables were defined in the playbook:
+
+```yaml
+vars:
+  app_dir: "{{ lookup('env', 'HOME') }}/hello-ansible-app"
+  image_name: hello-app
+  image_tag: ansible-v1
+  app_port: 5002
+  container_name: hello-ansible
+```
+
+Variables were used to make the playbook reusable
+and to avoid hardcoding values in multiple tasks.
+
+### 4. Verify the Application with Retries
+
+The uri module was used to check whether the
+application returned HTTP status code 200.
+
+```yaml
+- name: Verify application returns HTTP 200
+  ansible.builtin.uri:
+    url: "http://localhost:{{ app_port }}/"
+    method: GET
+    status_code: 200
+    return_content: true
+  register: app_response
+  until: app_response.status | default(0) == 200
+  retries: 5
+  delay: 3
+```
+
+The task retries the HTTP request if the application
+is not immediately available.
+
+### 5. Execute the Playbook Twice
+
+The syntax of the playbook was validated before
+execution.
+
+```bash
+ansible-playbook -i inventory.ini deploy.yml --syntax-check
+```
+
+First execution:
+
+```bash
+ansible-playbook -i inventory.ini deploy.yml
+```
+
+![First Execution](screenshots/q11-first-run.png)
+
+During the first execution, Ansible created the
+application directory, copied the required files,
+built the Docker image and started the container.
+
+```bash
+docker ps --filter name=hello-ansible
+docker images hello-app
+curl http://localhost:5002
+ls -l ~/hello-ansible-app
+```
+
+![Application Response](screenshots/q11-app-response.png)
+
+The application was successfully deployed and
+accessed through port 5002.
+
+Second execution:
+
+```bash
+ansible-playbook -i inventory.ini deploy.yml
+```
+
+![Second Execution](screenshots/q11-second-run.png)
+
+During the second execution, Ansible verified the
+existing configuration without making unnecessary
+changes. The play recap displayed changed=0 and
+failed=0.
+
+This demonstrates the idempotency of Ansible,
+where executing the same playbook repeatedly
+maintains the desired system state without
+performing unnecessary operations.
+
+---

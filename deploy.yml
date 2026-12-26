@@ -1,0 +1,62 @@
+---
+- name: Deploy Hello DevOps Application
+  hosts: local
+  gather_facts: false
+
+  vars:
+    app_dir: "{{ lookup('env', 'HOME') }}/hello-ansible-app"
+    image_name: hello-app
+    image_tag: ansible-v1
+    app_port: 5002
+    container_name: hello-ansible
+
+  tasks:
+    - name: Create application directory
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        mode: '0755'
+
+    - name: Copy application files
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/{{ item }}"
+        dest: "{{ app_dir }}/{{ item }}"
+        mode: '0644'
+      loop:
+        - app.py
+        - requirements.txt
+        - Dockerfile
+      register: app_files
+
+    - name: Build Docker image
+      community.docker.docker_image:
+        name: "{{ image_name }}"
+        tag: "{{ image_tag }}"
+        source: build
+        build:
+          path: "{{ app_dir }}"
+        force_source: "{{ app_files.changed }}"
+
+    - name: Run application container
+      community.docker.docker_container:
+        name: "{{ container_name }}"
+        image: "{{ image_name }}:{{ image_tag }}"
+        state: started
+        restart_policy: unless-stopped
+        published_ports:
+          - "{{ app_port }}:5000"
+
+    - name: Verify application returns HTTP 200
+      ansible.builtin.uri:
+        url: "http://localhost:{{ app_port }}/"
+        method: GET
+        status_code: 200
+        return_content: true
+      register: app_response
+      until: app_response.status | default(0) == 200
+      retries: 5
+      delay: 3
+
+    - name: Display application response
+      ansible.builtin.debug:
+        msg: "{{ app_response.content }}"
