@@ -842,3 +842,125 @@ hello-app:v2. Rollback helps restore the previous
 working version when a new update causes issues.
 
 ---
+## Question 10: Kubernetes Volume
+
+### 1. Create a PersistentVolumeClaim
+
+A PersistentVolumeClaim named hello-pvc was created
+with a storage request of 1Gi and ReadWriteOnce
+access mode.
+
+```bash
+kubectl apply -f pvc.yaml
+kubectl get pvc -n capstone
+kubectl get pv
+```
+
+![PVC Creation](screenshots/q10-pvc-creation.png)
+
+The PersistentVolumeClaim requests persistent
+storage for the application.
+
+### 2. Scale the Deployment and Mount the Volume
+
+```bash
+kubectl scale deployment hello-app --replicas=1 -n capstone
+docker run --rm --entrypoint id hello-app:v2
+kubectl apply -f deployment-volume.yaml
+kubectl rollout status deployment/hello-app -n capstone
+kubectl get pods -n capstone
+kubectl exec deployment/hello-app -n capstone -- ls -ld /data
+kubectl exec deployment/hello-app -n capstone -- ls -l /data
+```
+
+![Volume Mount](screenshots/q10-volume-mount.png)
+
+The deployment was scaled to one replica and the
+PersistentVolumeClaim was mounted at /data.
+
+The fsGroup was configured using the application
+user's group ID to provide appropriate permissions
+for accessing the mounted storage.
+
+### 3. Verify Data Persistence After Pod Deletion
+
+```bash
+minikube service hello-service -n capstone --url
+```
+
+The application was accessed using the URL returned
+by Minikube.
+
+```bash
+kubectl exec deployment/hello-app -n capstone -- cat /data/visits.txt
+kubectl get pods -n capstone
+```
+
+![Before Pod Deletion](screenshots/q10-before-pod-deletion.png)
+
+```bash
+POD_NAME=$(kubectl get pods -n capstone -l app=hello-app -o jsonpath='{.items[0].metadata.name}')
+
+kubectl delete pod "$POD_NAME" -n capstone
+kubectl rollout status deployment/hello-app -n capstone
+kubectl get pods -n capstone
+
+kubectl exec deployment/hello-app -n capstone -- cat /data/visits.txt
+kubectl get pvc -n capstone
+kubectl get pv
+```
+
+![After Pod Deletion](screenshots/q10-after-pod-deletion.png)
+
+After deleting the original pod, Kubernetes created
+a replacement pod. The visit count was retained
+because the new pod mounted the same persistent
+storage.
+
+The readiness and liveness probes also increase
+the visit count whenever they access the application.
+
+### 4. Create and Mount a ConfigMap
+
+A ConfigMap named hello-config was created containing
+a text file named config.txt.
+
+```bash
+kubectl apply -f configmap.yaml
+kubectl get configmap -n capstone
+kubectl describe configmap hello-config -n capstone
+
+kubectl apply -f deployment-volume.yaml
+kubectl rollout status deployment/hello-app -n capstone
+
+kubectl exec deployment/hello-app -n capstone -- ls -l /config
+kubectl exec deployment/hello-app -n capstone -- cat /config/config.txt
+```
+
+The ConfigMap was mounted at /config as a read-only
+volume.
+
+```bash
+kubectl exec deployment/hello-app -n capstone -- sh -c 'echo "Modified" >> /config/config.txt'
+```
+
+![ConfigMap Verification](screenshots/q10-configmap.png)
+
+The configuration file was successfully accessed
+inside the container. The write operation failed
+because the mounted volume was read-only.
+
+### 5. Difference Between emptyDir and PersistentVolumeClaim
+
+emptyDir is temporary storage that exists during
+the lifetime of a pod. Its data is lost when the
+pod is deleted. It is useful for temporary files,
+caching and sharing data between containers.
+
+A PersistentVolumeClaim provides persistent storage
+that exists independently of a pod. The data can
+be accessed by a replacement pod even after the
+original pod is deleted. It is useful for databases
+and applications that require persistent data.
+
+---

@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hello-config
+  namespace: capstone
+data:
+  config.txt: |
+    Application: Hello DevOps
+    Student: Kabil R S
+    Roll Number: 231001081
+    Environment: Kubernetes
