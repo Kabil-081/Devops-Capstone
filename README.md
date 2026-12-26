@@ -173,3 +173,47 @@ and removed. Multiple containers can be created
 from the same image. Removing a container does not
 remove its original image.
 ---
+## Question 3: Docker Pull
+
+### 1. Pull Python Slim and Nginx Alpine Images
+
+```bash
+docker pull python:3.12-slim
+docker pull nginx:alpine
+```
+
+### 2. Pull Python Image and Compare Sizes
+
+```bash
+docker pull python:3.12
+docker images
+```
+
+![Image List](screenshots/q3-image-list.png)
+
+The standard Python image is larger because it contains
+additional system packages and development tools.
+The slim image contains fewer packages, reducing its
+size and download time.
+
+### 3. Display Digest and Pull Image by Digest
+
+```bash
+docker images --digests python
+DIGEST=$(docker image inspect --format='{{index .RepoDigests 0}}' python:3.12-slim)
+echo "$DIGEST"
+docker pull "$DIGEST"
+```
+
+![Image Digest](screenshots/q3-image-digest.png)
+
+### 4. Risks of Using the Latest Tag in Production
+
+Using the latest tag in production is risky because
+it can point to a different image whenever a new
+version is published. This can cause compatibility
+issues, unexpected failures and inconsistent deployments.
+Using specific version tags or image digests provides
+better control and consistency.
+
+---
