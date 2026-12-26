@@ -351,8 +351,8 @@ docker tag hello-app:v2 kabilrs/hello-app:v2
 docker push kabilrs/hello-app:v2
 ```
 
+
 ![Docker Hub](screenshots/q4-dockerhub.png)
 
 **Docker Hub Repository:** [hello-app](https://hub.docker.com/repository/docker/kabilrs/hello-app/general)
-
 ---
