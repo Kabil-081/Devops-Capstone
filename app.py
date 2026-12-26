@@ -25,7 +25,7 @@ def hello():
         f.write(str(count))
 
     # Read the greeting from the environment variable
-    greeting = os.getenv("GREETING", "Hello from Kubernetes")
+    greeting = os.getenv("GREETING", "Hello from Jenkins")
     return f"{greeting}! Visits: {count}\n"
 
 
