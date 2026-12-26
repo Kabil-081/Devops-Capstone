@@ -724,3 +724,121 @@ use it for application deployment.
 - **Kubelet:** Runs on each node and ensures that the assigned pod containers are running correctly.
 
 ---
+## Question 9: Kubernetes Containers
+
+### 1. Create a Deployment with Two Replicas
+
+The deployment.yaml file was created using hello-app:v2
+with two replicas and imagePullPolicy set to IfNotPresent.
+
+```bash
+kubectl apply -f deployment.yaml
+kubectl rollout status deployment/hello-app -n capstone
+kubectl get pods -n capstone
+```
+
+![Two Replicas](screenshots/q9-two-replicas.png)
+
+Two application pods were successfully created inside
+the capstone namespace.
+
+### 2. Configure Resource Requests, Limits and Probes
+
+The CPU request was set to 100m and the limit was set
+to 250m. The memory request was set to 64Mi and the
+limit was set to 128Mi.
+
+The readiness probe checks whether the application is
+ready to receive requests, while the liveness probe
+checks whether the application is running properly.
+
+Both probes access the / endpoint. Each probe increases
+the visit count because the application increments the
+count whenever the endpoint is accessed.
+
+### 3. Create a NodePort Service
+
+The service.yaml file was created with the NodePort
+service type and node port 30080.
+
+```bash
+kubectl apply -f service.yaml
+kubectl get services -n capstone
+minikube service hello-service -n capstone --url
+```
+
+The URL returned by Minikube was accessed using curl.
+
+![Application Response](screenshots/q9-app-response.png)
+
+The NodePort service allows the application to be
+accessed from outside the Kubernetes cluster.
+
+### 4. Scale the Deployment and Replace a Pod
+
+```bash
+kubectl scale deployment hello-app --replicas=4 -n capstone
+kubectl rollout status deployment/hello-app -n capstone
+kubectl get pods -n capstone
+```
+
+![Four Replicas](screenshots/q9-four-replicas.png)
+
+The deployment was scaled from two replicas to four
+replicas.
+
+```bash
+kubectl delete pod hello-app-6fd846b9b4-4vhxt -n capstone
+kubectl rollout status deployment/hello-app -n capstone
+kubectl get pods -n capstone
+```
+
+![Pod Replacement](screenshots/q9-pod-replacement.png)
+
+After deleting the pod hello-app-6fd846b9b4-4vhxt,
+Kubernetes automatically created a replacement pod
+to maintain the required number of four replicas.
+This demonstrates the self-healing capability of
+Kubernetes.
+
+### 5. Rolling Update and Rollback
+
+The default greeting in app.py was changed to
+"Hello from Kubernetes" to create a new application
+version.
+
+```bash
+docker build -t hello-app:v3 .
+minikube image load hello-app:v3
+
+kubectl set image deployment/hello-app hello-app=hello-app:v3 -n capstone
+kubectl rollout status deployment/hello-app -n capstone
+kubectl get pods -n capstone
+kubectl rollout history deployment/hello-app -n capstone
+
+kubectl get deployment hello-app -n capstone -o jsonpath='{.spec.template.spec.containers[0].image}'
+echo
+```
+
+![Rolling Update](screenshots/q9-rolling-update.png)
+
+The application was updated from v2 to v3 using a
+rolling update. Kubernetes gradually replaced the
+old pods with the new version.
+
+```bash
+kubectl rollout undo deployment/hello-app -n capstone
+kubectl rollout status deployment/hello-app -n capstone
+kubectl rollout history deployment/hello-app -n capstone
+
+kubectl get deployment hello-app -n capstone -o jsonpath='{.spec.template.spec.containers[0].image}'
+echo
+```
+
+![Rollback](screenshots/q9-rollback.png)
+
+The deployment was successfully rolled back to
+hello-app:v2. Rollback helps restore the previous
+working version when a new update causes issues.
+
+---
